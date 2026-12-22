@@ -78,6 +78,24 @@ private func samplePhoto() -> Data? {
     return PhotoResizer.jpegData(from: image)
 }
 
+/// サンプルから写真の有無で 1 件選んで表示する。写真ありは長い名前で全項目入り、写真なしは空欄の多い記録
+struct SampleRecordView<Content: View>: View {
+    let hasPhoto: Bool
+    @ViewBuilder let content: (CoffeeRecord) -> Content
+    @Query(sort: \CoffeeRecord.rating, order: .reverse) private var records: [CoffeeRecord]
+
+    init(hasPhoto: Bool, @ViewBuilder content: @escaping (CoffeeRecord) -> Content) {
+        self.hasPhoto = hasPhoto
+        self.content = content
+    }
+
+    var body: some View {
+        if let record = records.first(where: { ($0.photo != nil) == hasPhoto }) {
+            content(record)
+        }
+    }
+}
+
 extension PreviewTrait where T == Preview.ViewTraits {
     @MainActor static var sampleRecords: Self = .modifier(SampleRecords())
 }
