@@ -80,6 +80,7 @@ struct RecordList: View {
                         .foregroundStyle(Color.coffeeSecondaryText)
                 }
                 .textCase(nil)
+                // insetGrouped の見出しに List が付ける左の余白（16）を打ち消し、下の titleEdge だけにする
                 .padding(.leading, -16)
                 .listRowInsets(EdgeInsets(top: 0, leading: CoffeeSpacing.titleEdge, bottom: 0, trailing: CoffeeSpacing.titleEdge))
             }
@@ -205,6 +206,7 @@ struct RatingStars: View {
     }
 }
 
+#if DEBUG
 #Preview("評価の高い順", traits: .sampleRecords) {
     RecordListScreen()
 }
@@ -229,3 +231,4 @@ struct RatingStars: View {
     RecordListScreen()
         .modelContainer(try! .coffeeLog(inMemory: true))
 }
+#endif

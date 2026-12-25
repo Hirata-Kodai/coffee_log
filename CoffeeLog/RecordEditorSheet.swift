@@ -187,19 +187,22 @@ private struct ProcessField: View {
                 .focused(focusedField, equals: .process)
             // 候補は折り返さず、収まらなければ横にスクロールする
             ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(Self.suggestions, id: \.self) { suggestion in
-                    let selected = process == suggestion
-                    Button(suggestion) { process = suggestion }
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 32)
-                        .coffeeBadge(selected: selected, font: .footnote, unselectedFill: .coffeeUnselectedFill, in: .capsule)
+                HStack(spacing: 6) {
+                    ForEach(Self.suggestions, id: \.self) { suggestion in
+                        Button {
+                            process = suggestion
+                        } label: {
+                            Text(suggestion)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .padding(.horizontal, 10)
+                                .frame(minHeight: 32)
+                                .coffeeBadge(isSelected: process == suggestion, font: .footnote,
+                                             unselectedFill: .coffeeUnselectedFill, in: .capsule)
+                        }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
                 }
-            }
             }
         }
         .padding(.vertical, CoffeeSpacing.tight)
@@ -233,6 +236,10 @@ private struct RatingPicker: View {
 
 /// 焙煎度。選択中をもう一度押すと未選択に戻す
 private struct RoastPicker: View {
+    /// 外枠と選択肢の隙間。外枠の角丸は、この分だけ選択肢より大きくして同心にする
+    private static let inset: CGFloat = 2
+    private static let itemRadius: CGFloat = 8
+
     @Binding var roast: Roast?
 
     var body: some View {
@@ -246,15 +253,15 @@ private struct RoastPicker: View {
                     } label: {
                         Text(value.label)
                             .frame(maxWidth: .infinity, minHeight: 36)
-                            .coffeeBadge(selected: selected, font: .subheadline, unselectedFill: .clear, in: .rect(cornerRadius: 8))
+                            .coffeeBadge(isSelected: selected, font: .subheadline, unselectedFill: .clear,
+                                         in: .rect(cornerRadius: Self.itemRadius))
                             .shadow(color: selected ? .black.opacity(0.15) : .clear, radius: 2, y: 1)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            .padding(2)
-            .background(Color.coffeeUnselectedFill, in: .rect(cornerRadius: 10))
+            .padding(Self.inset)
+            .background(Color.coffeeUnselectedFill, in: .rect(cornerRadius: Self.itemRadius + Self.inset))
         }
         .padding(.vertical, CoffeeSpacing.tight)
     }
@@ -556,27 +563,27 @@ private struct CameraPicker: UIViewControllerRepresentable {
     }
 }
 
+#if DEBUG
 #Preview("新しい記録") {
     RecordEditorSheet()
         .modelContainer(try! .coffeeLog(inMemory: true))
 }
 
-#if DEBUG
 #Preview("編集・長い名前", traits: .sampleRecords) {
-    SampleRecordView(hasPhoto: true) { RecordEditorSheet(record: $0) }
+    SampleRecordView(.full) { RecordEditorSheet(record: $0) }
 }
 
 #Preview("写真なし", traits: .sampleRecords) {
-    SampleRecordView(hasPhoto: false) { RecordEditorSheet(record: $0) }
+    SampleRecordView(.minimal) { RecordEditorSheet(record: $0) }
 }
 
 #Preview("ダーク", traits: .sampleRecords) {
-    SampleRecordView(hasPhoto: true) { RecordEditorSheet(record: $0) }
+    SampleRecordView(.full) { RecordEditorSheet(record: $0) }
         .preferredColorScheme(.dark)
 }
 
 #Preview("文字サイズ大", traits: .sampleRecords) {
-    SampleRecordView(hasPhoto: true) { RecordEditorSheet(record: $0) }
+    SampleRecordView(.full) { RecordEditorSheet(record: $0) }
         .dynamicTypeSize(.accessibility3)
 }
 #endif

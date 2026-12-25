@@ -15,8 +15,8 @@ extension Color {
     static let coffeeStarOff = Color(light: 0xC9C0B8, dark: 0x4A413C)
     /// 焙煎度などの選択中の項目の背景
     static let coffeeSelectedFill = Color(light: 0xFFFFFF, dark: 0x4A413C)
-    /// 選択部品のうち、選ばれていない側の背景
-    static let coffeeUnselectedFill = coffeeSeparator.opacity(0.6)
+    /// 選択部品のうち、選ばれていない側の背景（coffeeCard に coffeeSeparator を 60% 重ねた色）
+    static let coffeeUnselectedFill = Color(light: 0xE2DCD5, dark: 0x342C29)
 
     /// ライトとダークで切り替わる色。値は 0xRRGGBB
     init(light: UInt32, dark: UInt32) {
@@ -81,9 +81,10 @@ extension View {
         modifier(CoffeeCardModifier())
     }
 
-    /// 選択肢 1 つ分の見た目。選択中は太字にして明るく塗る
-    func coffeeBadge(selected: Bool, font: Font, unselectedFill: Color, in shape: some Shape) -> some View {
-        modifier(CoffeeBadgeModifier(selected: selected, font: font, unselectedFill: unselectedFill, shape: shape))
+    /// 選択肢 1 つ分の見た目。選択中は太字にして明るく塗り、読み上げにも選択中と伝える。
+    /// 塗った範囲全体を押せるよう、Button の外側ではなく label の中に付ける
+    func coffeeBadge(isSelected: Bool, font: Font, unselectedFill: Color, in shape: some Shape) -> some View {
+        modifier(CoffeeBadgeModifier(isSelected: isSelected, font: font, unselectedFill: unselectedFill, shape: shape))
     }
 }
 
@@ -94,14 +95,16 @@ private struct CoffeeCardModifier: ViewModifier {
 }
 
 private struct CoffeeBadgeModifier<S: Shape>: ViewModifier {
-    let selected: Bool
+    let isSelected: Bool
     let font: Font
     let unselectedFill: Color
     let shape: S
 
     func body(content: Content) -> some View {
         content
-            .font(font.weight(selected ? .bold : .regular))
-            .background(selected ? Color.coffeeSelectedFill : unselectedFill, in: shape)
+            .font(font.weight(isSelected ? .bold : .regular))
+            .background(isSelected ? Color.coffeeSelectedFill : unselectedFill, in: shape)
+            .contentShape(shape)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

@@ -30,7 +30,7 @@ struct SampleRecords: PreviewModifier {
             return record
         }
         // 写真・味・メモまで全部入った記録
-        let ethiopia = record("エチオピア イルガチェフェ ゲデブ ナチュラル", rating: 5, day: 25, shop: "自家焙煎の店", roast: .light)
+        let ethiopia = record(SampleKind.full.rawValue, rating: 5, day: 25, shop: "自家焙煎の店", roast: .light)
         ethiopia.purchaseType = .bean
         ethiopia.price = 1800
         ethiopia.volume = "200g"
@@ -51,7 +51,7 @@ struct SampleRecords: PreviewModifier {
         ethiopia.photo = samplePhoto()
 
         // 写真なしで味が一部だけの記録
-        let kenya = record("ケニア AB", rating: 4, day: 23, shop: "村上コーヒー", roast: .mediumDark)
+        let kenya = record(SampleKind.partial.rawValue, rating: 4, day: 23, shop: "村上コーヒー", roast: .mediumDark)
         kenya.acidity = 5
         kenya.body = 3
 
@@ -61,7 +61,7 @@ struct SampleRecords: PreviewModifier {
             record("タンザニア", rating: 3, day: 23, minute: 30, shop: "NewDays", roast: .medium),
             record("グアテマラ アンティグア", rating: 4, day: 20, shop: "駅前のカフェ", roast: .mediumDark),
             record("ブラジル サントス", rating: 2, day: 18, roast: .dark),
-            record("名前だけの記録", rating: 1, day: 15),
+            record(SampleKind.minimal.rawValue, rating: 1, day: 15),
         ]
     }
 }
@@ -78,20 +78,33 @@ private func samplePhoto() -> Data? {
     return PhotoResizer.jpegData(from: image)
 }
 
-/// サンプルから写真の有無で 1 件選んで表示する。写真ありは長い名前で全項目入り、写真なしは空欄の多い記録
-struct SampleRecordView<Content: View>: View {
-    let hasPhoto: Bool
-    @ViewBuilder let content: (CoffeeRecord) -> Content
-    @Query(sort: \CoffeeRecord.rating, order: .reverse) private var records: [CoffeeRecord]
+/// Preview で名指しして使うサンプル。値は記録の名前
+enum SampleKind: String {
+    /// 写真あり・長い名前・全項目入り
+    case full = "エチオピア イルガチェフェ ゲデブ ナチュラル"
+    /// 写真なし・味が一部だけ
+    case partial = "ケニア AB"
+    /// 写真なし・必須項目だけ
+    case minimal = "名前だけの記録"
+}
 
-    init(hasPhoto: Bool, @ViewBuilder content: @escaping (CoffeeRecord) -> Content) {
-        self.hasPhoto = hasPhoto
+/// 指定したサンプルを 1 件取り出して表示する
+struct SampleRecordView<Content: View>: View {
+    let kind: SampleKind
+    @ViewBuilder let content: (CoffeeRecord) -> Content
+    @Query private var records: [CoffeeRecord]
+
+    init(_ kind: SampleKind, @ViewBuilder content: @escaping (CoffeeRecord) -> Content) {
+        self.kind = kind
         self.content = content
     }
 
     var body: some View {
-        if let record = records.first(where: { ($0.photo != nil) == hasPhoto }) {
+        if let record = records.first(where: { $0.name == kind.rawValue }) {
             content(record)
+        } else {
+            ContentUnavailableView("サンプルがありません", systemImage: "exclamationmark.triangle",
+                                   description: Text(kind.rawValue))
         }
     }
 }

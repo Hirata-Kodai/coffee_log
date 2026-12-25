@@ -62,39 +62,33 @@ struct RecordDetailScreen: View {
                             .accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 12)
-                    .padding(.bottom, 16)
+                    .padding(.top, CoffeeSpacing.medium)
+                    .padding(.bottom, CoffeeSpacing.edge)
                     .coffeeCard()
                     .padding(.horizontal, CoffeeSpacing.edge)
                 }
 
                 if let tastingNotes = record.tastingNotes {
                     SectionHeading("テイスティングノート")
-                    Text(tastingNotes)
-                        .lineSpacing(6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, CoffeeSpacing.edge)
-                        .padding(.vertical, 14)
-                        .coffeeCard()
-                        .padding(.horizontal, CoffeeSpacing.edge)
+                    NoteCard(text: tastingNotes)
                 }
 
                 if let memo = record.memo {
                     SectionHeading("メモ")
-                    Text(memo)
-                        .lineSpacing(6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, CoffeeSpacing.edge)
-                        .padding(.vertical, 14)
-                        .coffeeCard()
-                        .padding(.horizontal, CoffeeSpacing.edge)
+                    NoteCard(text: memo)
                 }
 
-                Button("この記録を削除", role: .destructive) { confirmsDelete = true }
-                    // 画面全体の文字色に上書きされないよう、削除の赤を明示する
-                    .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity, minHeight: CoffeeSize.rowMinHeight)
-                    .coffeeCard()
+                Button(role: .destructive) {
+                    confirmsDelete = true
+                } label: {
+                    // カード全体を押せるよう、大きさと背景は label の中で付ける
+                    Text("この記録を削除")
+                        // 画面全体の文字色に上書きされないよう、削除の赤を明示する
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, minHeight: CoffeeSize.rowMinHeight)
+                        .coffeeCard()
+                        .contentShape(.rect(cornerRadius: CoffeeSize.cardRadius))
+                }
                     .padding(.horizontal, CoffeeSpacing.edge)
                     .padding(.top, 36)
                     .confirmationDialog("この記録を削除しますか？", isPresented: $confirmsDelete, titleVisibility: .visible) {
@@ -154,10 +148,26 @@ private struct SectionHeading: View {
             .font(.custom("HiraMinProN-W6", size: 15, relativeTo: .subheadline))
             .tracking(0.6)
             .foregroundStyle(Color.coffeeSecondaryText)
-            .padding(.horizontal, 36)
+            // カードの中の文字より少し内側から始める
+            .padding(.horizontal, CoffeeSpacing.edge + CoffeeSpacing.titleEdge)
             .padding(.top, 28)
             .padding(.bottom, 6)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// テイスティングノートやメモなど、長めの文章を載せるカード
+private struct NoteCard: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .lineSpacing(6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, CoffeeSpacing.edge)
+            .padding(.vertical, 14)
+            .coffeeCard()
+            .padding(.horizontal, CoffeeSpacing.edge)
     }
 }
 
@@ -219,26 +229,26 @@ private struct TasteChart: View {
 
 #if DEBUG
 #Preview("写真あり・長い名前", traits: .sampleRecords) {
-    SampleRecordView(hasPhoto: true) { record in
+    SampleRecordView(.full) { record in
         NavigationStack { RecordDetailScreen(record: record) }
     }
 }
 
 #Preview("写真なし", traits: .sampleRecords) {
-    SampleRecordView(hasPhoto: false) { record in
+    SampleRecordView(.partial) { record in
         NavigationStack { RecordDetailScreen(record: record) }
     }
 }
 
 #Preview("ダーク", traits: .sampleRecords) {
-    SampleRecordView(hasPhoto: true) { record in
+    SampleRecordView(.full) { record in
         NavigationStack { RecordDetailScreen(record: record) }
     }
     .preferredColorScheme(.dark)
 }
 
 #Preview("文字サイズ大", traits: .sampleRecords) {
-    SampleRecordView(hasPhoto: true) { record in
+    SampleRecordView(.full) { record in
         NavigationStack { RecordDetailScreen(record: record) }
     }
     .dynamicTypeSize(.accessibility3)
