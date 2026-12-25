@@ -38,8 +38,9 @@
 scripts/test.sh
 ```
 
-- 失敗時に `xcodebuild` がプロセスを終了しないことがある（原因未調査）。スクリプトは 300 秒で強制終了する
-- 出力が `** TEST SUCCEEDED/FAILED **` を含まずに終わったら、強制終了されたと判断する
+- ユニットテスト（Debug）の後に Release ビルドも確認する。どちらかが失敗すると終了コードが 0 以外になる
+- 失敗時に `xcodebuild` がプロセスを終了しないことがある（原因未調査）。スクリプトはテストとビルドをそれぞれ 300 秒で強制終了する
+- 出力が `** TEST SUCCEEDED/FAILED **` や `** BUILD SUCCEEDED/FAILED **` を含まずに終わったら、強制終了されたと判断する
 - 絞り込みで原因が見えないときは、`xcodebuild test ...` を直接実行してログ全体を見る。テスト実行アプリのクラッシュは `~/Library/Logs/DiagnosticReports/CoffeeLog-*.ips` に残る
 
 ## 開発の進め方

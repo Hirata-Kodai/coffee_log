@@ -26,7 +26,7 @@ struct RecordDetailScreen: View {
                         .accessibilityLabel("写真")
                 }
                 header
-                    .padding(.horizontal, 20)
+                    .padding(.horizontal, CoffeeSpacing.titleEdge)
                     .padding(.top, 24)
 
                 let rows = RecordDetail.infoRows(for: record)
@@ -39,20 +39,21 @@ struct RecordDetailScreen: View {
                                 Spacer()
                                 Text(row.value)
                             }
-                            .padding(.horizontal, 16)
-                            .frame(minHeight: 46)
+                            .padding(.horizontal, CoffeeSpacing.edge)
+                            .frame(minHeight: CoffeeSize.rowMinHeight)
                             .background(Color.coffeeCard)
                             .accessibilityElement(children: .combine)
                         }
                     }
+                    // 行の隙間から区切り線の色を見せるため、coffeeCard() ではなく切り抜きで角を丸める
                     .background(Color.coffeeSeparator)
-                    .clipShape(.rect(cornerRadius: 12))
-                    .padding(.horizontal, 16)
+                    .clipShape(.rect(cornerRadius: CoffeeSize.cardRadius))
+                    .padding(.horizontal, CoffeeSpacing.edge)
                 }
 
                 if let taste = RecordDetail.taste(for: record) {
                     SectionHeading("味")
-                    VStack(spacing: 8) {
+                    VStack(spacing: CoffeeSpacing.small) {
                         TasteChart(taste: taste)
                             .frame(width: 320, height: 260)
                         Text(taste.summary)
@@ -61,40 +62,34 @@ struct RecordDetailScreen: View {
                             .accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 12)
-                    .padding(.bottom, 16)
-                    .background(Color.coffeeCard, in: .rect(cornerRadius: 12))
-                    .padding(.horizontal, 16)
+                    .padding(.top, CoffeeSpacing.medium)
+                    .padding(.bottom, CoffeeSpacing.edge)
+                    .coffeeCard()
+                    .padding(.horizontal, CoffeeSpacing.edge)
                 }
 
                 if let tastingNotes = record.tastingNotes {
                     SectionHeading("テイスティングノート")
-                    Text(tastingNotes)
-                        .lineSpacing(6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .background(Color.coffeeCard, in: .rect(cornerRadius: 12))
-                        .padding(.horizontal, 16)
+                    NoteCard(text: tastingNotes)
                 }
 
                 if let memo = record.memo {
                     SectionHeading("メモ")
-                    Text(memo)
-                        .lineSpacing(6)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 14)
-                        .background(Color.coffeeCard, in: .rect(cornerRadius: 12))
-                        .padding(.horizontal, 16)
+                    NoteCard(text: memo)
                 }
 
-                Button("この記録を削除", role: .destructive) { confirmsDelete = true }
-                    // 画面全体の文字色に上書きされないよう、削除の赤を明示する
-                    .foregroundStyle(.red)
-                    .frame(maxWidth: .infinity, minHeight: 46)
-                    .background(Color.coffeeCard, in: .rect(cornerRadius: 12))
-                    .padding(.horizontal, 16)
+                Button(role: .destructive) {
+                    confirmsDelete = true
+                } label: {
+                    // カード全体を押せるよう、大きさと背景は label の中で付ける
+                    Text("この記録を削除")
+                        // 画面全体の文字色に上書きされないよう、削除の赤を明示する
+                        .foregroundStyle(.red)
+                        .frame(maxWidth: .infinity, minHeight: CoffeeSize.rowMinHeight)
+                        .coffeeCard()
+                        .contentShape(.rect(cornerRadius: CoffeeSize.cardRadius))
+                }
+                    .padding(.horizontal, CoffeeSpacing.edge)
                     .padding(.top, 36)
                     .confirmationDialog("この記録を削除しますか？", isPresented: $confirmsDelete, titleVisibility: .visible) {
                         Button("削除", role: .destructive, action: delete)
@@ -153,10 +148,26 @@ private struct SectionHeading: View {
             .font(.custom("HiraMinProN-W6", size: 15, relativeTo: .subheadline))
             .tracking(0.6)
             .foregroundStyle(Color.coffeeSecondaryText)
-            .padding(.horizontal, 36)
+            // カードの中の文字より少し内側から始める
+            .padding(.horizontal, CoffeeSpacing.edge + CoffeeSpacing.titleEdge)
             .padding(.top, 28)
             .padding(.bottom, 6)
             .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// テイスティングノートやメモなど、長めの文章を載せるカード
+private struct NoteCard: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .lineSpacing(6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, CoffeeSpacing.edge)
+            .padding(.vertical, 14)
+            .coffeeCard()
+            .padding(.horizontal, CoffeeSpacing.edge)
     }
 }
 
@@ -217,12 +228,29 @@ private struct TasteChart: View {
 }
 
 #if DEBUG
-#Preview("写真なし", traits: .sampleRecords) {
-    @Previewable @Query(sort: \CoffeeRecord.rating, order: .reverse) var records: [CoffeeRecord]
-    NavigationStack {
-        if let record = records.first {
-            RecordDetailScreen(record: record)
-        }
+#Preview("写真あり・長い名前", traits: .sampleRecords) {
+    SampleRecordView(.full) { record in
+        NavigationStack { RecordDetailScreen(record: record) }
     }
+}
+
+#Preview("写真なし", traits: .sampleRecords) {
+    SampleRecordView(.partial) { record in
+        NavigationStack { RecordDetailScreen(record: record) }
+    }
+}
+
+#Preview("ダーク", traits: .sampleRecords) {
+    SampleRecordView(.full) { record in
+        NavigationStack { RecordDetailScreen(record: record) }
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("文字サイズ大", traits: .sampleRecords) {
+    SampleRecordView(.full) { record in
+        NavigationStack { RecordDetailScreen(record: record) }
+    }
+    .dynamicTypeSize(.accessibility3)
 }
 #endif

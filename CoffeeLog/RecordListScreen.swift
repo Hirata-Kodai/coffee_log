@@ -71,7 +71,7 @@ struct RecordList: View {
                         .listRowSeparator(.hidden)
                 }
             } header: {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: CoffeeSpacing.tight) {
                     Text("COFFEE LOG")
                         .font(.coffeeCondensed(size: 44, weight: .bold))
                         .foregroundStyle(Color.coffeeAccent)
@@ -80,8 +80,9 @@ struct RecordList: View {
                         .foregroundStyle(Color.coffeeSecondaryText)
                 }
                 .textCase(nil)
+                // insetGrouped の見出しに List が付ける左の余白（16）を打ち消し、下の titleEdge だけにする
                 .padding(.leading, -16)
-                .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                .listRowInsets(EdgeInsets(top: 0, leading: CoffeeSpacing.titleEdge, bottom: 0, trailing: CoffeeSpacing.titleEdge))
             }
 
             switch sortOrder {
@@ -158,7 +159,7 @@ private struct RecordRow: View {
     let showsDate: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: CoffeeSpacing.medium) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(record.name)
                     .font(.coffeeName(size: 18))
@@ -169,7 +170,7 @@ private struct RecordRow: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 4) {
+            VStack(alignment: .trailing, spacing: CoffeeSpacing.tight) {
                 RatingStars(rating: record.rating)
                 if showsDate {
                     Text(CoffeeDateFormat.short(record.date))
@@ -179,7 +180,7 @@ private struct RecordRow: View {
                 }
             }
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, CoffeeSpacing.edge)
         .padding(.vertical, 13)
         .background(Color.coffeeCard)
         .accessibilityElement(children: .combine)
@@ -205,6 +206,7 @@ struct RatingStars: View {
     }
 }
 
+#if DEBUG
 #Preview("評価の高い順", traits: .sampleRecords) {
     RecordListScreen()
 }
@@ -215,7 +217,18 @@ struct RatingStars: View {
     }
 }
 
+#Preview("ダーク", traits: .sampleRecords) {
+    RecordListScreen()
+        .preferredColorScheme(.dark)
+}
+
+#Preview("文字サイズ大", traits: .sampleRecords) {
+    RecordListScreen()
+        .dynamicTypeSize(.accessibility3)
+}
+
 #Preview("0 件") {
     RecordListScreen()
         .modelContainer(try! .coffeeLog(inMemory: true))
 }
+#endif
