@@ -52,7 +52,7 @@ struct RecordEditorSheet: View {
                     .tint(.coffeeAccent)
                     RoastPicker(roast: $draft.roast)
                     LabeledContent("価格") {
-                        HStack(spacing: 4) {
+                        HStack(spacing: CoffeeSpacing.tight) {
                             Text("¥").foregroundStyle(Color.coffeeSecondaryText)
                             TextField("価格", text: $draft.priceText, prompt: Text("例：520"))
                                 .keyboardType(.numberPad)
@@ -60,7 +60,7 @@ struct RecordEditorSheet: View {
                         }
                     }
                     LabeledContent("容量") {
-                        HStack(spacing: 4) {
+                        HStack(spacing: CoffeeSpacing.tight) {
                             TextField("容量", text: $draft.volume, prompt: Text("例：200"))
                                 .keyboardType(.numberPad)
                                 .focused($focusedField, equals: .volume)
@@ -182,29 +182,30 @@ private struct ProcessField: View {
     var focusedField: FocusState<EditorField?>.Binding
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: CoffeeSpacing.small) {
             LabeledTextField(label: "精製方法", text: $process, prompt: "例：ウォッシュト")
                 .focused(focusedField, equals: .process)
             // 候補は折り返さず、収まらなければ横にスクロールする
             ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(Self.suggestions, id: \.self) { suggestion in
-                    let selected = process == suggestion
-                    Button(suggestion) { process = suggestion }
-                        .font(.footnote.weight(selected ? .bold : .regular))
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.horizontal, 10)
-                        .frame(minHeight: 32)
-                        .background(selected ? Color.coffeeSelectedFill : Color.coffeeSeparator.opacity(0.6),
-                                    in: .capsule)
+                HStack(spacing: 6) {
+                    ForEach(Self.suggestions, id: \.self) { suggestion in
+                        Button {
+                            process = suggestion
+                        } label: {
+                            Text(suggestion)
+                                .lineLimit(1)
+                                .fixedSize()
+                                .padding(.horizontal, 10)
+                                .frame(minHeight: 32)
+                                .coffeeBadge(isSelected: process == suggestion, font: .footnote,
+                                             unselectedFill: .coffeeUnselectedFill, in: .capsule)
+                        }
                         .buttonStyle(.plain)
-                        .accessibilityAddTraits(selected ? .isSelected : [])
+                    }
                 }
             }
-            }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, CoffeeSpacing.tight)
     }
 }
 
@@ -222,7 +223,7 @@ private struct RatingPicker: View {
                         Text("★")
                             .font(.system(size: 26))
                             .foregroundStyle(value <= (rating ?? 0) ? Color.coffeeAccent : Color.coffeeStarOff)
-                            .frame(width: 40, height: 44)
+                            .frame(width: 40, height: CoffeeSize.tapTarget)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("星 \(value)")
@@ -235,10 +236,14 @@ private struct RatingPicker: View {
 
 /// 焙煎度。選択中をもう一度押すと未選択に戻す
 private struct RoastPicker: View {
+    /// 外枠と選択肢の隙間。外枠の角丸は、この分だけ選択肢より大きくして同心にする
+    private static let inset: CGFloat = 2
+    private static let itemRadius: CGFloat = 8
+
     @Binding var roast: Roast?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: CoffeeSpacing.small) {
             Text("焙煎度")
             HStack(spacing: 2) {
                 ForEach(Roast.allCases, id: \.self) { value in
@@ -247,19 +252,18 @@ private struct RoastPicker: View {
                         roast = selected ? nil : value
                     } label: {
                         Text(value.label)
-                            .font(.subheadline.weight(selected ? .bold : .regular))
                             .frame(maxWidth: .infinity, minHeight: 36)
-                            .background(selected ? Color.coffeeSelectedFill : Color.clear, in: .rect(cornerRadius: 8))
+                            .coffeeBadge(isSelected: selected, font: .subheadline, unselectedFill: .clear,
+                                         in: .rect(cornerRadius: Self.itemRadius))
                             .shadow(color: selected ? .black.opacity(0.15) : .clear, radius: 2, y: 1)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
-            .padding(2)
-            .background(Color.coffeeSeparator.opacity(0.6), in: .rect(cornerRadius: 10))
+            .padding(Self.inset)
+            .background(Color.coffeeUnselectedFill, in: .rect(cornerRadius: Self.itemRadius + Self.inset))
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, CoffeeSpacing.tight)
     }
 }
 
@@ -300,7 +304,7 @@ private struct TasteRow: View {
                 } label: {
                     CoffeeBeanMark(filled: level <= (value ?? 0))
                         .frame(width: 16, height: 21)
-                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .frame(maxWidth: .infinity, minHeight: CoffeeSize.tapTarget)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(name) \(level)")
@@ -351,7 +355,7 @@ private struct PhotoField: View {
 
     var body: some View {
         LabeledContent("写真") {
-            HStack(spacing: 12) {
+            HStack(spacing: CoffeeSpacing.medium) {
                 if let photo, let image = UIImage(data: photo) {
                     Image(uiImage: image)
                         .resizable()
@@ -559,7 +563,27 @@ private struct CameraPicker: UIViewControllerRepresentable {
     }
 }
 
+#if DEBUG
 #Preview("新しい記録") {
     RecordEditorSheet()
         .modelContainer(try! .coffeeLog(inMemory: true))
 }
+
+#Preview("編集・長い名前", traits: .sampleRecords) {
+    SampleRecordView(.full) { RecordEditorSheet(record: $0) }
+}
+
+#Preview("写真なし", traits: .sampleRecords) {
+    SampleRecordView(.minimal) { RecordEditorSheet(record: $0) }
+}
+
+#Preview("ダーク", traits: .sampleRecords) {
+    SampleRecordView(.full) { RecordEditorSheet(record: $0) }
+        .preferredColorScheme(.dark)
+}
+
+#Preview("文字サイズ大", traits: .sampleRecords) {
+    SampleRecordView(.full) { RecordEditorSheet(record: $0) }
+        .dynamicTypeSize(.accessibility3)
+}
+#endif
