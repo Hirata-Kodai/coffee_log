@@ -21,6 +21,15 @@ struct RecordDetailScreen: View {
                             Image(uiImage: photo)
                                 .resizable()
                                 .scaledToFill()
+                                .accessibilityIgnoresInvertColors()
+                        }
+                        .overlay(alignment: .top) {
+                            // 時刻や電池の表示が写真に埋もれないよう、上端だけ背景色をなじませる。
+                            // ステータスバーの文字はライトで黒・ダークで白なので、背景色ならどちらでも差が付く
+                            LinearGradient(colors: [.coffeeBackground.opacity(0.6), .coffeeBackground.opacity(0)],
+                                           startPoint: .top, endPoint: .bottom)
+                                .frame(height: 100)
+                                .accessibilityHidden(true)
                         }
                         .clipped()
                         .accessibilityLabel("写真")
@@ -34,15 +43,7 @@ struct RecordDetailScreen: View {
                     SectionHeading("基本情報")
                     VStack(spacing: 1) {
                         ForEach(rows, id: \.label) { row in
-                            HStack {
-                                Text(row.label)
-                                Spacer()
-                                Text(row.value)
-                            }
-                            .padding(.horizontal, CoffeeSpacing.edge)
-                            .frame(minHeight: CoffeeSize.rowMinHeight)
-                            .background(Color.coffeeCard)
-                            .accessibilityElement(children: .combine)
+                            InfoRow(label: row.label, value: row.value)
                         }
                     }
                     // 行の隙間から区切り線の色を見せるため、coffeeCard() ではなく切り抜きで角を丸める
@@ -55,10 +56,10 @@ struct RecordDetailScreen: View {
                     SectionHeading("味")
                     VStack(spacing: CoffeeSpacing.small) {
                         TasteChart(taste: taste)
-                            .frame(width: 320, height: 260)
                         Text(taste.summary)
                             .font(.footnote)
                             .foregroundStyle(Color.coffeeSecondaryText)
+                            .padding(.horizontal, CoffeeSpacing.edge)
                             .accessibilityHidden(true)
                     }
                     .frame(maxWidth: .infinity)
@@ -117,7 +118,7 @@ struct RecordDetailScreen: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text([CoffeeDateFormat.long(record.date), record.shop].compactMap { $0 }.joined(separator: " · "))
-                .font(.coffeeCondensed(size: 15, weight: .medium))
+                .coffeeCondensed(size: 15, weight: .medium, relativeTo: .subheadline)
                 .tracking(1.8)
                 .foregroundStyle(Color.coffeeSecondaryText)
             Text(record.name)
@@ -125,7 +126,7 @@ struct RecordDetailScreen: View {
                 .lineSpacing(6)
                 .accessibilityAddTraits(.isHeader)
             Text(String(repeating: "★", count: record.rating))
-                .font(.system(size: 24))
+                .coffeeStars(size: 24, relativeTo: .title2)
                 .tracking(3)
                 .foregroundStyle(Color.coffeeAccent)
                 .accessibilityLabel("総合評価 \(record.rating) / 5")
@@ -135,6 +136,41 @@ struct RecordDetailScreen: View {
     private func delete() {
         modelContext.delete(record)
         dismiss()
+    }
+}
+
+/// 基本情報の 1 行。特に大きい文字サイズでは横に並ばないので、項目名の下に値を置く
+struct InfoRow: View {
+    let label: String
+    let value: String
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: CoffeeSpacing.tight) {
+                    Text(label)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.coffeeSecondaryText)
+                    Text(value)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack {
+                    Text(label)
+                    Spacer()
+                    Text(value)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+        }
+        .padding(.horizontal, CoffeeSpacing.edge)
+        // 1 行なら最小の高さに収まり、折り返したときだけ効く余白
+        .padding(.vertical, 10)
+        .frame(minHeight: CoffeeSize.rowMinHeight)
+        .background(Color.coffeeCard)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -172,10 +208,15 @@ private struct NoteCard: View {
 }
 
 /// 味 6 軸のレーダーチャート。未入力の軸は中心に置く
-private struct TasteChart: View {
+struct TasteChart: View {
     let taste: RecordDetail.Taste
 
+    /// 軸の名前 1 行の高さの目安。標準の文字サイズで 20
+    @ScaledMetric(relativeTo: .subheadline) private var labelHeight: CGFloat = 20
+
     var body: some View {
+        // 文字が大きくなった分だけ、図の大きさは変えずに軸の名前を上下へ離し、全体を高くする
+        let extra = max(0, labelHeight - 20)
         Canvas { context, size in
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             let radius: CGFloat = 96
@@ -218,10 +259,12 @@ private struct TasteChart: View {
             // 軸の名前
             for (axis, item) in taste.values.enumerated() {
                 let label = Text(item.name).font(.subheadline).foregroundStyle(Color.coffeeText)
-                let p = point(axis: axis, ratio: 1.22)
+                var p = point(axis: axis, ratio: 1.22)
+                p.y += p.y < center.y ? -extra / 2 : extra / 2
                 context.draw(label, at: p)
             }
         }
+        .frame(width: 320, height: 260 + extra * 2)
         .accessibilityElement()
         .accessibilityLabel("味のチャート：\(taste.summary)")
     }
