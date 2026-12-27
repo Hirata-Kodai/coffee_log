@@ -73,7 +73,7 @@ struct RecordList: View {
             } header: {
                 VStack(alignment: .leading, spacing: CoffeeSpacing.tight) {
                     Text("COFFEE LOG")
-                        .font(.coffeeCondensed(size: 44, weight: .bold))
+                        .coffeeCondensed(size: 44, weight: .bold, relativeTo: .largeTitle)
                         .foregroundStyle(Color.coffeeAccent)
                     Text("\(sortOrder.label) · \(records.count)杯")
                         .font(.subheadline)
@@ -96,7 +96,7 @@ struct RecordList: View {
                         rows(section.records, showsDate: false)
                     } header: {
                         Text(CoffeeDateFormat.long(section.day))
-                            .font(.coffeeCondensed(size: 15, weight: .medium))
+                            .coffeeCondensed(size: 15, weight: .medium, relativeTo: .subheadline)
                             .tracking(1.8)
                             .foregroundStyle(Color.coffeeSecondaryText)
                     }
@@ -174,7 +174,7 @@ private struct RecordRow: View {
                 RatingStars(rating: record.rating)
                 if showsDate {
                     Text(CoffeeDateFormat.short(record.date))
-                        .font(.coffeeCondensed(size: 14, weight: .medium))
+                        .coffeeCondensed(size: 14, weight: .medium, relativeTo: .subheadline)
                         .tracking(1.4)
                         .foregroundStyle(Color.coffeeSecondaryText)
                 }

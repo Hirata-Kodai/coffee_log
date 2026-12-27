@@ -42,11 +42,6 @@ extension Font {
     static func coffeeName(size: CGFloat) -> Font {
         .custom("HiraMinProN-W6", size: size, relativeTo: .body)
     }
-
-    /// タイトル・日付: Oswald の代わりに SF の condensed で寄せる
-    static func coffeeCondensed(size: CGFloat, weight: Font.Weight) -> Font {
-        .system(size: size, weight: weight).width(.condensed)
-    }
 }
 
 // Liquid Glass との分担: 操作部品（ナビゲーションバー、ツールバー、検索欄、メニュー、確認ダイアログ、+ と ✓）は
@@ -76,6 +71,17 @@ enum CoffeeSize {
 }
 
 extension View {
+    /// タイトル・日付: Oswald の代わりに SF の condensed で寄せる。
+    /// size は標準の文字サイズでの大きさで、設定に合わせて style と同じ比率で拡大する
+    func coffeeCondensed(size: CGFloat, weight: Font.Weight, relativeTo style: Font.TextStyle) -> some View {
+        modifier(ScaledSystemFontModifier(size: size, weight: weight, width: .condensed, relativeTo: style))
+    }
+
+    /// ★ を並べる文字。大きさの扱いは coffeeCondensed と同じ
+    func coffeeStars(size: CGFloat, relativeTo style: Font.TextStyle) -> some View {
+        modifier(ScaledSystemFontModifier(size: size, weight: .regular, width: .standard, relativeTo: style))
+    }
+
     /// 記録の中身を載せるカード。背景との色の差で区切り、影は付けない
     func coffeeCard() -> some View {
         modifier(CoffeeCardModifier())
@@ -85,6 +91,23 @@ extension View {
     /// 塗った範囲全体を押せるよう、Button の外側ではなく label の中に付ける
     func coffeeBadge(isSelected: Bool, font: Font, unselectedFill: Color, in shape: some Shape) -> some View {
         modifier(CoffeeBadgeModifier(isSelected: isSelected, font: font, unselectedFill: unselectedFill, shape: shape))
+    }
+}
+
+/// 大きさを指定したシステムフォントは Dynamic Type に追従しないので、大きさのほうを拡大する
+private struct ScaledSystemFontModifier: ViewModifier {
+    @ScaledMetric private var size: CGFloat
+    private let weight: Font.Weight
+    private let width: Font.Width
+
+    init(size: CGFloat, weight: Font.Weight, width: Font.Width, relativeTo style: Font.TextStyle) {
+        _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        self.weight = weight
+        self.width = width
+    }
+
+    func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: weight).width(width))
     }
 }
 
