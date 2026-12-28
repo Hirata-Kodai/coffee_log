@@ -80,9 +80,7 @@ struct RecordList: View {
                         .foregroundStyle(Color.coffeeSecondaryText)
                 }
                 .textCase(nil)
-                // insetGrouped の見出しに List が付ける左の余白（16）を打ち消し、下の titleEdge だけにする
-                .padding(.leading, -16)
-                .listRowInsets(EdgeInsets(top: 0, leading: CoffeeSpacing.titleEdge, bottom: 0, trailing: CoffeeSpacing.titleEdge))
+                .recordListHeader(bottom: 0)
             }
 
             switch sortOrder {
@@ -99,6 +97,7 @@ struct RecordList: View {
                             .coffeeCondensed(size: 15, weight: .medium, relativeTo: .subheadline)
                             .tracking(1.8)
                             .foregroundStyle(Color.coffeeSecondaryText)
+                            .recordListHeader(bottom: 6)
                     }
                 }
             }
@@ -142,8 +141,18 @@ struct RecordList: View {
     }
 
     @ViewBuilder private var emptyView: some View {
-        if searchText.nilIfBlank != nil {
-            ContentUnavailableView.search(text: searchText)
+        if let keyword = searchText.nilIfBlank {
+            // 標準の ContentUnavailableView.search は、検索語が長いと見出しが途中で切れる
+            ContentUnavailableView {
+                Label {
+                    Text("「\(keyword)」に一致する記録がありません")
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "magnifyingglass")
+                }
+            } description: {
+                Text("豆の名前の一部で検索できます")
+            }
         } else {
             ContentUnavailableView(
                 "まだ記録がありません",
@@ -154,29 +163,33 @@ struct RecordList: View {
     }
 }
 
-private struct RecordRow: View {
+private extension View {
+    /// 一覧のタイトルと日付の見出しの左端を、画面の端から titleEdge にそろえる
+    func recordListHeader(bottom: CGFloat) -> some View {
+        // insetGrouped の見出しに List が付ける左の余白（16）を打ち消し、titleEdge だけにする
+        padding(.leading, -16)
+            .listRowInsets(EdgeInsets(top: 0, leading: CoffeeSpacing.titleEdge, bottom: bottom, trailing: CoffeeSpacing.titleEdge))
+    }
+}
+
+/// 一覧の 1 行。特に大きい文字サイズでは横に並ばないので、★ と日付を名前と店の下に置く
+struct RecordRow: View {
     let record: CoffeeRecord
     let showsDate: Bool
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
-        HStack(spacing: CoffeeSpacing.medium) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(record.name)
-                    .font(.coffeeName(size: 18))
-                if let subtitle {
-                    Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(Color.coffeeSecondaryText)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: CoffeeSpacing.small) {
+                    texts
+                    HStack(spacing: CoffeeSpacing.medium) { ratingAndDate }
                 }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: CoffeeSpacing.tight) {
-                RatingStars(rating: record.rating)
-                if showsDate {
-                    Text(CoffeeDateFormat.short(record.date))
-                        .coffeeCondensed(size: 14, weight: .medium, relativeTo: .subheadline)
-                        .tracking(1.4)
-                        .foregroundStyle(Color.coffeeSecondaryText)
+            } else {
+                HStack(spacing: CoffeeSpacing.medium) {
+                    texts
+                    VStack(alignment: .trailing, spacing: CoffeeSpacing.tight) { ratingAndDate }
                 }
             }
         }
@@ -184,6 +197,31 @@ private struct RecordRow: View {
         .padding(.vertical, 13)
         .background(Color.coffeeCard)
         .accessibilityElement(children: .combine)
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(record.name)
+                .font(.coffeeName(size: 18))
+                // 明朝は行間が詰まって見えるので、2 行以上になったときに広げる
+                .lineSpacing(6)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(Color.coffeeSecondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder private var ratingAndDate: some View {
+        RatingStars(rating: record.rating)
+        if showsDate {
+            Text(CoffeeDateFormat.short(record.date))
+                .coffeeCondensed(size: 14, weight: .medium, relativeTo: .subheadline)
+                .tracking(1.4)
+                .foregroundStyle(Color.coffeeSecondaryText)
+        }
     }
 
     /// 店と焙煎度のうち入力済みのものを「·」でつなぐ
@@ -200,7 +238,7 @@ struct RatingStars: View {
         let on = Text(String(repeating: "★", count: rating)).foregroundStyle(Color.coffeeAccent)
         let off = Text(String(repeating: "★", count: max(0, 5 - rating))).foregroundStyle(Color.coffeeStarOff)
         Text("\(on)\(off)")
-            .font(.system(size: 14))
+            .coffeeStars(size: 14, relativeTo: .subheadline)
             .tracking(1)
             .accessibilityLabel("評価 \(rating) / 5")
     }
@@ -225,6 +263,12 @@ struct RatingStars: View {
 #Preview("文字サイズ大", traits: .sampleRecords) {
     RecordListScreen()
         .dynamicTypeSize(.accessibility3)
+}
+
+#Preview("検索結果 0 件", traits: .sampleRecords) {
+    NavigationStack {
+        RecordList(sortOrder: .rating, searchText: "ブルーマウンテン")
+    }
 }
 
 #Preview("0 件") {
