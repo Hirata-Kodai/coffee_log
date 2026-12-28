@@ -9,30 +9,19 @@ struct RecordDetailScreen: View {
     @Environment(\.dismiss) private var dismiss
     @State private var edits = false
     @State private var confirmsDelete = false
+    /// ナビゲーションバーの下端。画面の上端から測る
+    @State private var barBottom: CGFloat = 0
+    /// 豆の名前がバーの下に隠れていて、代わりにバーに名前を出している
+    @State private var showsTitle = false
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
 
     var body: some View {
-        let photo = record.photo.flatMap(UIImage.init(data:))
+        // 画像として読めないデータは、写真なしとして扱う
+        let photo = record.photo.flatMap { UIImage(data: $0) == nil ? nil : $0 }
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let photo {
-                    Color.clear
-                        .frame(height: 360)
-                        .overlay {
-                            Image(uiImage: photo)
-                                .resizable()
-                                .scaledToFill()
-                                .accessibilityIgnoresInvertColors()
-                        }
-                        .overlay(alignment: .top) {
-                            // 時刻や電池の表示が写真に埋もれないよう、上端だけ背景色をなじませる。
-                            // ステータスバーの文字はライトで黒・ダークで白なので、背景色ならどちらでも差が付く
-                            LinearGradient(colors: [.coffeeBackground.opacity(0.6), .coffeeBackground.opacity(0)],
-                                           startPoint: .top, endPoint: .bottom)
-                                .frame(height: 100)
-                                .accessibilityHidden(true)
-                        }
-                        .clipped()
-                        .accessibilityLabel("写真")
+                    HeroPhoto(data: photo)
                 }
                 header
                     .padding(.horizontal, CoffeeSpacing.titleEdge)
@@ -103,8 +92,22 @@ struct RecordDetailScreen: View {
         .ignoresSafeArea(edges: photo == nil ? [] : .top)
         .background(Color.coffeeBackground)
         .foregroundStyle(Color.coffeeText)
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barBottom = $0 }
+        // 名前を出している間は、バーの下端に境目の線が出ないようにする。常に付けると写真に薄い帯が出る
+        .scrollEdgeEffectStyle(showsTitle ? .soft : .automatic, for: .top)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // 透明にして置いておくだけでも、システムがバーの背景を濃くして写真に帯が出る。出すときだけ置く
+            if showsTitle {
+                ToolbarItem(placement: .principal) {
+                    Text(record.name)
+                        .font(.coffeeName(size: 17))
+                        .lineLimit(1)
+                        // バーの高さは変わらないので、文字もバーに収まる大きさで止める
+                        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                        .foregroundStyle(Color.coffeeText)
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button("編集") { edits = true }
             }
@@ -125,6 +128,11 @@ struct RecordDetailScreen: View {
                 .font(.coffeeName(size: 30))
                 .lineSpacing(6)
                 .accessibilityAddTraits(.isHeader)
+                .onGeometryChange(for: Bool.self) { [barBottom] proxy in
+                    DetailScrollMotion.showsTitle(nameBottom: proxy.frame(in: .global).maxY, barBottom: barBottom)
+                } action: { shows in
+                    withAnimation(reducesMotion ? nil : .easeInOut(duration: 0.2)) { showsTitle = shows }
+                }
             Text(String(repeating: "★", count: record.rating))
                 .coffeeStars(size: 24, relativeTo: .title2)
                 .tracking(3)
@@ -136,6 +144,48 @@ struct RecordDetailScreen: View {
     private func delete() {
         modelContext.delete(record)
         dismiss()
+    }
+}
+
+/// 上部の写真。スクロールに合わせて動く。
+/// 画面側の状態が変わるたびに画像を展開し直さないよう、画面とは別の View にする
+private struct HeroPhoto: View {
+    let data: Data
+
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
+    private let height: CGFloat = 360
+
+    var body: some View {
+        Color.clear
+            .frame(height: height)
+            .overlay {
+                if let image = UIImage(data: data) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .accessibilityIgnoresInvertColors()
+                }
+            }
+            .overlay(alignment: .top) {
+                // 時刻や電池の表示が写真に埋もれないよう、上端だけ背景色をなじませる。
+                // ステータスバーの文字はライトで黒・ダークで白なので、背景色ならどちらでも差が付く
+                LinearGradient(colors: [.coffeeBackground.opacity(0.6), .coffeeBackground.opacity(0)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(height: 100)
+                    .accessibilityHidden(true)
+            }
+            // ずらした写真が本文に重ならないよう、切り抜きの内側で動かす
+            .visualEffect { [reducesMotion] content, proxy in
+                content.offset(y: DetailScrollMotion.photoOffset(
+                    minY: proxy.frame(in: .scrollView).minY, reducesMotion: reducesMotion))
+            }
+            .clipped()
+            // 拡大は上のすき間へはみ出させるので、切り抜きの外側で行う
+            .visualEffect { [reducesMotion, height] content, proxy in
+                content.scaleEffect(DetailScrollMotion.photoScale(
+                    minY: proxy.frame(in: .scrollView).minY, height: height, reducesMotion: reducesMotion), anchor: .bottom)
+            }
+            .accessibilityLabel("写真")
     }
 }
 
